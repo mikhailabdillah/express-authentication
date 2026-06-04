@@ -79,9 +79,15 @@ async function loginUser(req: Request, res: Response) {
       }
     );
 
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 1000, // 1 hour
+    });
+
     return res.status(200).json({
       message: "User logged in successfully",
-      token,
       user: {
         id: user._id,
         username: user.username,
@@ -98,4 +104,17 @@ async function loginUser(req: Request, res: Response) {
   }
 }
 
-export { registerUser, loginUser };
+async function logoutUser(req: Request, res: Response) {
+  try {
+    res.clearCookie("token");
+    return res.status(200).json({ message: "User logged out successfully" });
+  } catch (error: unknown) {
+    console.error("Error logging out user:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      error: (error as Error).message,
+    });
+  }
+}
+
+export { registerUser, loginUser, logoutUser };
